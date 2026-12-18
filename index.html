@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livro Caixa Odontológico — V2.0</title>
+<meta name="theme-color" content="#174d3e">
+<meta name="description" content="Livro Caixa Odontológico — controle local de receitas e despesas.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Livro Caixa">
+<style>
+:root{--green:#176b52;--green2:#e8f3ee;--blue:#245a85;--red:#a33d3d;--bg:#f4f6f7;--line:#dce3e6;--text:#243238}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--text)}
+header{background:#174d3e;color:white;padding:22px max(18px,calc((100% - 1100px)/2))}
+header h1{margin:0 0 5px;font-size:25px}header p{margin:0;color:#d9ebe3}
+main{max-width:1100px;margin:22px auto;padding:0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button,.tab{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:600;background:#e5ebee;color:var(--text)}
+button.primary{background:var(--green);color:white}button.danger{background:#f8e9e9;color:var(--red)}button.small{padding:7px 10px;font-size:13px}
+.tab.active{background:var(--green);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #152b3510}
+h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:700;color:#44545b}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5da;border-radius:7px;font:inherit;background:white}
+textarea{min-height:70px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.metric{padding:16px;border-radius:10px;background:white;border:1px solid var(--line)}
+.metric span{display:block;color:#63737a;font-size:13px;margin-bottom:7px}.metric strong{font-size:22px}
+.metric.in strong{color:var(--green)}.metric.out strong{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:#52636a;background:#f7f9fa}
+.right{text-align:right;white-space:nowrap}.muted{color:#697980;font-size:13px}.hidden{display:none!important}.tag{display:inline-block;padding:4px 7px;border-radius:20px;background:#edf2f4;font-size:12px}
+.notice{background:#fff8e7;border:1px solid #f0dfb5;padding:12px;border-radius:8px;font-size:13px;line-height:1.45}
+@media(max-width:650px){.grid,.cards{grid-template-columns:1fr}.field.full{grid-column:auto}table{font-size:12px}th,td{padding:8px 5px}.metric strong{font-size:20px}header{padding:18px 14px}header h1{font-size:21px}main{margin:14px auto;padding:0 10px}.panel{padding:14px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}nav button{padding:12px 8px;font-size:13px}button,.tab{min-height:42px}input,select,textarea{font-size:16px}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+.status-fechamento{margin:12px 0 0;padding:12px 14px;border-radius:9px;font-weight:700;font-size:14px;background:#e8f5ed;color:#176b3a;border:1px solid #b9dfc7}
+.status-fechamento.erro{background:#fff0f0;color:#a33d3d;border-color:#edc2c2}
+#relatorioFechamento.resultado-atualizado{border:2px solid #2f9b62;box-shadow:0 0 0 4px #2f9b6218;transition:box-shadow .25s,border-color .25s}
+#relatorioFechamento .destaque-calculo{background:#e8f5ed;border:1px solid #b9dfc7;border-radius:10px;padding:12px;margin:12px 0}
+@media print{table{display:table!important;overflow:visible!important}header,nav,button,.actions,.notice{display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.view{display:none!important}#fechamento{display:block!important}#anual{display:block!important}.panel{box-shadow:none;border:0;padding:0}.metric{break-inside:avoid}table{min-width:0!important}#relatorioFechamento{display:block!important}}
+</style>
+</head>
+<body>
+<header><h1>Livro Caixa Odontológico</h1><p>Versão 2.0 • Aplicativo offline • Controle da atividade profissional • Pessoa Física</p></header>
+<main>
+<nav>
+<button class="tab active" data-tab="inicio">Resumo</button>
+<button class="tab" data-tab="receita">Lançar receita</button>
+<button class="tab" data-tab="despesa">Lançar despesa</button>
+<button class="tab" data-tab="livro">Livro Caixa</button>
+<button class="tab" data-tab="fechamento">Fechamento mensal</button>
+<button class="tab" data-tab="anual">Relatório anual</button>
+<button class="tab" data-tab="backup">Backup</button>
+</nav>
+
+<section id="inicio" class="view">
+<div class="panel">
+<h2>Resumo do período</h2>
+<div class="grid">
+<div class="field"><label for="mesResumo">Mês</label><input type="month" id="mesResumo"></div>
+</div>
+</div>
+<div class="cards">
+<div class="metric in"><span>Receitas brutas</span><strong id="totalReceitas">R$ 0,00</strong></div>
+<div class="metric"><span>Retenções informadas</span><strong id="totalRetencoes">R$ 0,00</strong></div>
+<div class="metric in"><span>Entradas líquidas recebidas</span><strong id="totalLiquido">R$ 0,00</strong></div>
+<div class="metric out"><span>Despesas pagas</span><strong id="totalDespesas">R$ 0,00</strong></div>
+<div class="metric"><span>Resultado de caixa</span><strong id="resultado">R$ 0,00</strong></div>
+</div>
+<div class="notice" style="margin-bottom:16px">Receita bruta é o valor total do serviço. Entradas líquidas são os valores que efetivamente chegaram ao caixa ou banco, após as retenções informadas. O resultado de caixa considera entradas líquidas menos despesas pagas. Retenções serão demonstradas separadamente para conferência fiscal.</div>
+<div class="panel"><h2>Últimos lançamentos</h2><div id="ultimos" class="muted">Nenhum lançamento cadastrado.</div></div>
+<div class="notice">Esta versão organiza os registros financeiros. O resultado apresentado é financeiro e ainda não representa a base tributável nem o imposto devido. Guarde recibos, notas fiscais e comprovantes.</div>
+</section>
+
+<section id="receita" class="view hidden">
+<div class="panel">
+<h2>Registrar receita</h2>
+<form id="formReceita">
+<div class="grid">
+<div class="field"><label for="rData">Data do recebimento *</label><input type="date" id="rData" required></div>
+<div class="field"><label for="rOrigem">Origem da receita *</label><select id="rOrigem" required><option value="Paciente particular">Paciente particular</option><option value="Clínica (Pessoa Jurídica)">Clínica (Pessoa Jurídica)</option><option value="Outra receita">Outra receita</option></select></div>
+<div class="field"><label for="rNome">Paciente ou clínica *</label><input id="rNome" required placeholder="Nome ou razão social"></div>
+<div class="field"><label for="rDoc">CPF/CNPJ (opcional)</label><input id="rDoc" placeholder="Documento"></div>
+<div class="field"><label for="rDescricao">Procedimento / descrição *</label><input id="rDescricao" required placeholder="Ex.: consulta, restauração"></div>
+<div class="field"><label for="rForma">Forma de recebimento *</label><select id="rForma" required><option>PIX</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência bancária</option><option>Outro</option></select></div>
+<div class="field"><label for="rBruto">Valor bruto (R$) *</label><input id="rBruto" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+<div class="field"><label for="rRetencoes">Retenções (R$)</label><input id="rRetencoes" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="rLiquido">Valor líquido recebido (R$)</label><input id="rLiquido" type="number" step="0.01" readonly></div>
+<div class="field"><label for="rRecibo">Receita Saúde / comprovante</label><input id="rRecibo" placeholder="Número ou observação"></div>
+<div class="field full"><label for="rObs">Observações</label><textarea id="rObs" placeholder="Informações adicionais (opcional)"></textarea></div>
+</div>
+<div class="actions"><button class="primary" id="btnSalvarReceita" type="submit">Salvar receita</button><button type="reset">Limpar</button><button class="hidden" id="cancelarEdicaoReceita" type="button">Cancelar edição</button></div>
+</form>
+<p class="muted">Para clínica, informe o valor bruto e as retenções conforme o demonstrativo. O valor líquido é calculado automaticamente.</p>
+</div></section>
+
+<section id="despesa" class="view hidden">
+<div class="panel">
+<h2>Registrar despesa</h2>
+<form id="formDespesa">
+<div class="grid">
+<div class="field"><label for="dData">Data do pagamento *</label><input type="date" id="dData" required></div>
+<div class="field"><label for="dCategoria">Categoria *</label><select id="dCategoria" required><option>Materiais odontológicos</option><option>Aluguel e condomínio</option><option>Água, energia e telefone</option><option>Serviços de terceiros</option><option>Salários e encargos</option><option>Manutenção e conservação</option><option>Material de escritório</option><option>Despesas bancárias</option><option>Educação e aperfeiçoamento</option><option>Outras despesas</option></select></div>
+<div class="field"><label for="dDescricao">Descrição *</label><input id="dDescricao" required placeholder="Ex.: compra de luvas"></div>
+<div class="field"><label for="dFornecedor">Fornecedor (opcional)</label><input id="dFornecedor" placeholder="Nome do fornecedor"></div>
+<div class="field"><label for="dValor">Valor pago (R$) *</label><input id="dValor" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+<div class="field"><label for="dForma">Forma de pagamento *</label><select id="dForma" required><option>PIX</option><option>Dinheiro</option><option>Cartão</option><option>Transferência bancária</option><option>Boleto</option><option>Outro</option></select></div>
+<div class="field"><label for="dDedutivel">Classificação fiscal inicial *</label><select id="dDedutivel" required><option value="A verificar">A verificar</option><option value="Potencialmente dedutível">Potencialmente dedutível</option><option value="Não dedutível">Não dedutível</option></select></div>
+<div class="field"><label for="dDocumento">Documento comprobatório</label><input id="dDocumento" placeholder="NF, recibo ou referência"></div>
+<div class="field full"><label for="dObs">Observações</label><textarea id="dObs" placeholder="Informações adicionais (opcional)"></textarea></div>
+</div>
+<div class="actions"><button class="primary" id="btnSalvarDespesa" type="submit">Salvar despesa</button><button type="reset">Limpar</button><button class="hidden" id="cancelarEdicaoDespesa" type="button">Cancelar edição</button></div>
+</form>
+<div class="notice" style="margin-top:14px">A classificação fiscal é apenas preliminar. O sistema não presume que toda despesa do consultório seja dedutível: será necessário verificar necessidade, vínculo com a atividade, documentação e regras legais.</div>
+</div></section>
+
+<section id="livro" class="view hidden">
+<div class="panel">
+<h2>Livro Caixa — movimentações</h2>
+<div class="grid">
+<div class="field"><label for="filtroMes">Filtrar por mês</label><input type="month" id="filtroMes"></div>
+<div class="field"><label for="filtroTipo">Tipo</label><select id="filtroTipo"><option value="todos">Todas</option><option value="receita">Somente receitas</option><option value="despesa">Somente despesas</option></select></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="saldoInicial">Saldo inicial do período (R$)</label><input type="number" id="saldoInicial" min="0" step="0.01" value="0"></div>
+<div class="muted" style="margin-top:6px">Informe, se desejar, o saldo que já existia no início do mês. Esse valor será usado apenas como saldo inicial do Livro Caixa.</div>
+<div class="actions"><button id="csvBtn">Exportar CSV do período</button></div>
+</div>
+<div class="panel"><div id="tabelaLivro"></div></div>
+</section>
+
+
+<section id="fechamento" class="view hidden">
+<div class="panel">
+<h2>Fechamento mensal</h2>
+<div class="grid">
+<div class="field"><label for="fechamentoMes">Mês de referência</label><input type="month" id="fechamentoMes"></div>
+<div class="field"><label for="fechamentoDependentes">Número de dependentes (não utilizados em outra apuração)</label><input type="number" min="0" step="1" id="fechamentoDependentes" value="0"></div>
+<div class="field"><label for="fechamentoINSS">Previdência oficial paga no mês (R$)</label><input type="number" min="0" step="0.01" id="fechamentoINSS" value="0"></div>
+<div class="field"><label for="fechamentoPensao">Pensão alimentícia judicial paga no mês (R$)</label><input type="number" min="0" step="0.01" id="fechamentoPensao" value="0"></div>
+<div class="field"><label for="fechamentoLivroCaixa">Despesas aprovadas para simulação fiscal (R$)</label><input type="text" id="fechamentoLivroCaixa" value="R$ 0,00" readonly aria-readonly="true"></div>
+<div class="field"><label for="fechamentoObservacao">Observações do fechamento</label><input id="fechamentoObservacao" placeholder="Ex.: conferido com extratos e comprovantes"></div>
+</div>
+<div class="actions">
+<button class="primary" type="button" id="calcularFechamento">Atualizar demonstrativo</button>
+<button id="imprimirFechamento">Imprimir / salvar em PDF</button>
+</div>
+<p class="muted">Os dados complementares desta tela ficam salvos por mês neste navegador. Este valor é calculado automaticamente a partir das despesas individualmente aprovadas para a simulação. Não é editável manualmente.</p><p class="status-fechamento" id="statusFechamento" role="status" aria-live="polite">Demonstrativo pronto para atualização.</p>
+</div>
+<div id="relatorioFechamento" class="panel">
+<p class="muted">Selecione o mês e clique em “Atualizar demonstrativo”.</p>
+</div>
+<div class="notice">A simulação do imposto é indicativa. O cálculo definitivo depende da conferência do enquadramento das despesas, de outros rendimentos e deduções do contribuinte, retenções, contribuições e regras vigentes. Rendimentos pagos por clínica (pessoa jurídica) não integram o Carnê-Leão mensal: são informados na apuração anual, com o IRRF separado. Não use este relatório como DARF ou declaração oficial.</div>
+</section>
+
+<section id="anual" class="view hidden">
+<div class="panel">
+<h2>Relatório anual</h2>
+<div class="grid">
+<div class="field"><label for="anoRelatorio">Ano de referência</label><input type="number" id="anoRelatorio" min="2000" max="2100" step="1"></div>
+</div>
+<div class="actions">
+<button class="primary" type="button" id="gerarRelatorioAnual">Gerar relatório anual</button>
+<button type="button" id="imprimirRelatorioAnual">Imprimir / salvar em PDF</button>
+<button type="button" id="exportarExcelAnual">Exportar Excel (.xlsx)</button>
+</div>
+<p class="muted">Consolidação dos lançamentos registrados no ano selecionado. Os valores são organizacionais e devem ser conferidos com documentos, extratos e informes de rendimentos.</p>
+</div>
+<div id="relatorioAnual" class="panel"><p class="muted">Selecione o ano e clique em “Gerar relatório anual”.</p></div>
+<div class="notice">Este relatório é um resumo auxiliar, não uma declaração de Imposto de Renda nem uma apuração fiscal oficial. Não calcula imposto anual, não substitui o Carnê-Leão Web, a declaração pré-preenchida ou os informes das fontes pagadoras. Rendimentos de clínica (PJ), retenções e rendimentos de pacientes particulares (PF) são demonstrados separadamente para conferência.</div>
+</section>
+
+<section id="backup" class="view hidden">
+<div class="panel">
+<h2>Backup e restauração</h2>
+<p>Os lançamentos ficam armazenados neste navegador e neste notebook. Faça backup regularmente, especialmente antes de limpar os dados do navegador ou trocar de computador.</p>
+<div class="actions"><button class="primary" id="exportarBackup">Baixar backup (JSON)</button><label class="tab" for="importarArquivo">Restaurar backup (JSON)</label><input class="hidden" type="file" id="importarArquivo" accept=".json,application/json"></div>
+<p class="muted" id="backupStatus"></p>
+</div>
+<div class="panel">
+<h2>Preparar início da operação real</h2>
+<p>Use esta função somente depois de conferir e guardar o backup dos dados de teste. Ela limpa os lançamentos, saldos iniciais e fechamentos armazenados neste navegador, deixando a base pronta para os registros reais.</p>
+<div class="actions">
+<button class="primary" type="button" id="backupInicioReal">1. Gerar backup completo dos dados atuais</button>
+<button class="danger" type="button" id="limparBaseReal" disabled>2. Limpar base de testes e iniciar uso real</button>
+</div>
+<p class="muted" id="inicioRealStatus">Primeiro gere o backup. Abra a pasta Downloads e confirme que o arquivo JSON foi salvo. Só então a opção de limpeza será liberada.</p>
+<div class="notice">A limpeza é permanente dentro deste navegador. O backup JSON será a cópia de segurança para recuperar os dados de teste. Não use esta função se houver lançamentos reais que deseja manter.</div>
+</div>
+<div class="notice">O aplicativo não transmite dados à Receita Federal, não emite recibos oficiais e não substitui o Carnê-Leão Web. Ele organiza os registros e prepara informações para conferência.</div>
+</section>
+</main>
+<script>
+const KEY='livro_caixa_odontologico_v1';
+let lancamentos=[];let editandoId=null;const KEY_SALDOS='livro_caixa_odontologico_saldos_v1';let saldosIniciais={};const KEY_FECHAMENTOS='livro_caixa_odontologico_fechamentos_v1';let fechamentos={};
+const $=id=>document.getElementById(id);
+const hoje=new Date();
+const isoHoje=new Date(hoje.getTime()-hoje.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const mesHoje=isoHoje.slice(0,7);
+$('anoRelatorio').value=hoje.getFullYear();
+$('rData').value=isoHoje;$('dData').value=isoHoje;$('mesResumo').value=mesHoje;$('filtroMes').value=mesHoje;$('fechamentoMes').value=mesHoje;
+function moeda(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function ler(){
+ try{lancamentos=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(lancamentos))lancamentos=[];}catch(e){lancamentos=[];}
+ try{saldosIniciais=JSON.parse(localStorage.getItem(KEY_SALDOS)||'{}');if(!saldosIniciais||typeof saldosIniciais!=='object')saldosIniciais={};}catch(e){saldosIniciais={};}
+ try{fechamentos=JSON.parse(localStorage.getItem(KEY_FECHAMENTOS)||'{}');if(!fechamentos||typeof fechamentos!=='object')fechamentos={};}catch(e){fechamentos={};}
+ }
+function salvar(){localStorage.setItem(KEY,JSON.stringify(lancamentos));localStorage.setItem(KEY_SALDOS,JSON.stringify(saldosIniciais));localStorage.setItem(KEY_FECHAMENTOS,JSON.stringify(fechamentos));atualizar();}
+function alternar(tab){document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$(tab).classList.remove('hidden');document.querySelectorAll('.tab[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='livro')renderLivro();}
+document.querySelectorAll('.tab[data-tab]').forEach(b=>b.addEventListener('click',()=>alternar(b.dataset.tab)));
+function registro(tipo,campos){return {id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),tipo,...campos,criadoEm:new Date().toISOString()};}
+$('rBruto').addEventListener('input',calcLiquido);$('rRetencoes').addEventListener('input',calcLiquido);
+function calcLiquido(){const b=Number($('rBruto').value||0),r=Number($('rRetencoes').value||0);$('rLiquido').value=Math.max(0,b-r).toFixed(2);}
+$('formReceita').addEventListener('submit',e=>{e.preventDefault();const bruto=Number($('rBruto').value),ret=Number($('rRetencoes').value||0);if(ret>bruto){alert('As retenções não podem superar o valor bruto.');return;}
+const dados={data:$('rData').value,origem:$('rOrigem').value,nome:$('rNome').value.trim(),documento:$('rDoc').value.trim(),descricao:$('rDescricao').value.trim(),forma:$('rForma').value,bruto,retencoes:ret,liquido:bruto-ret,recibo:$('rRecibo').value.trim(),obs:$('rObs').value.trim()};
+if(editandoId){const i=lancamentos.findIndex(x=>x.id===editandoId);if(i>=0)lancamentos[i]={...lancamentos[i],...dados};editandoId=null;alert('Receita atualizada com sucesso.');}else{lancamentos.push(registro('receita',dados));alert('Receita registrada.');}
+salvar();e.target.reset();$('rData').value=isoHoje;$('rRetencoes').value='0';$('rLiquido').value='';$('btnSalvarReceita').textContent='Salvar receita';$('cancelarEdicaoReceita').classList.add('hidden');alternar('livro');});
+$('formDespesa').addEventListener('submit',e=>{e.preventDefault();const dados={data:$('dData').value,categoria:$('dCategoria').value,descricao:$('dDescricao').value.trim(),fornecedor:$('dFornecedor').value.trim(),valor:Number($('dValor').value),forma:$('dForma').value,classificacao:$('dDedutivel').value,documento:$('dDocumento').value.trim(),obs:$('dObs').value.trim(),aprovacaoFiscal:editandoId?(lancamentos.find(x=>x.id===editandoId)?.aprovacaoFiscal||'Pendente'):'Pendente'};
+if(editandoId){const i=lancamentos.findIndex(x=>x.id===editandoId);if(i>=0)lancamentos[i]={...lancamentos[i],...dados};editandoId=null;alert('Despesa atualizada com sucesso.');}else{lancamentos.push(registro('despesa',dados));alert('Despesa registrada.');}
+salvar();e.target.reset();$('dData').value=isoHoje;$('btnSalvarDespesa').textContent='Salvar despesa';$('cancelarEdicaoDespesa').classList.add('hidden');alternar('livro');});
+$('mesResumo').addEventListener('change',atualizar);
+$('filtroMes').addEventListener('change',renderLivro);$('filtroTipo').addEventListener('change',renderLivro);
+function doMes(m){return lancamentos.filter(x=>x.data&&x.data.slice(0,7)===m);}
+function atualizar(){
+ const m=$('mesResumo').value||mesHoje,lista=doMes(m);
+ const receitas=lista.filter(x=>x.tipo==='receita');
+ const recBruta=receitas.reduce((s,x)=>s+Number(x.bruto||0),0);
+ const retencoes=receitas.reduce((s,x)=>s+Number(x.retencoes||0),0);
+ const recLiquida=receitas.reduce((s,x)=>s+Number(x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0))),0);
+ const desp=lista.filter(x=>x.tipo==='despesa').reduce((s,x)=>s+Number(x.valor||0),0);
+ $('totalReceitas').textContent=moeda(recBruta);
+ $('totalRetencoes').textContent=moeda(retencoes);
+ $('totalLiquido').textContent=moeda(recLiquida);
+ $('totalDespesas').textContent=moeda(desp);
+ $('resultado').textContent=moeda(recLiquida-desp);
+ const ult=[...lancamentos].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,6);
+ $('ultimos').innerHTML=ult.length?montarTabela(ult,false):'Nenhum lançamento cadastrado.';
+ renderLivro();
+}
+function montarTabela(lista,acoes=true){
+ if(!lista.length)return '<p class="muted">Nenhum lançamento neste período.</p>';
+ let rows=lista.map(x=>{const entrada=x.tipo==='receita';const valor=entrada?x.bruto:x.valor;const detalhe=entrada?(x.origem+' • '+x.nome+' • '+x.forma):(x.categoria+' • '+(x.fornecedor||x.forma));return `<tr><td>${formatarData(x.data)}</td><td><span class="tag">${entrada?'Receita':'Despesa'}</span><br><b>${esc(x.descricao)}</b><br><span class="muted">${esc(detalhe)}</span></td><td class="right">${entrada?'<span style="color:#176b52">+ ':'<span style="color:#a33d3d">− '}${moeda(valor)}</span></td>${acoes?`<td class="right"><button class="small" onclick="editar('${x.id}')">Editar</button> <button class="small danger" onclick="excluir('${x.id}')">Excluir</button></td>`:''}</tr>`}).join('');
+ return `<div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Descrição / identificação</th><th class="right">Valor bruto / pago</th>${acoes?'<th>Ações</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderLivro(){
+ if(!$('tabelaLivro'))return;
+ const mes=$('filtroMes').value||mesHoje;
+ let l=doMes(mes).sort((a,b)=>a.data.localeCompare(b.data)||(a.criadoEm||'').localeCompare(b.criadoEm||''));
+ const tipo=$('filtroTipo').value;
+ const saldoInicial=Number(saldosIniciais[mes]||0);
+ $('saldoInicial').value=saldoInicial.toFixed(2);
+ let saldo=saldoInicial, entradas=0, saidas=0;
+ const linhas=l.map(x=>{
+   const entrada=x.tipo==='receita';
+   const valor=entrada?Number(x.liquido??x.bruto??0):Number(x.valor||0);
+   if(entrada){entradas+=valor;saldo+=valor;}else{saidas+=valor;saldo-=valor;}
+   if(tipo!=='todos'&&x.tipo!==tipo)return '';
+   const detalhe=entrada?(x.origem+' • '+x.nome+' • '+x.forma):(x.categoria+' • '+(x.fornecedor||x.forma));
+   const statusFiscal=entrada?'':(x.aprovacaoFiscal==='Aprovada'?' • Dedução aprovada':(x.aprovacaoFiscal==='Reprovada'?' • Não aprovada':' • Pendente de conferência'));
+   const botaoAprovacao=!entrada&&x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal!=='Aprovada'?` <button class="small primary" onclick="aprovarDeducao('${x.id}')">Aprovar dedução</button>`:'';
+   const botaoRevogar=!entrada&&x.aprovacaoFiscal==='Aprovada'?` <button class="small" onclick="revogarDeducao('${x.id}')">Revogar aprovação</button>`:'';
+   return `<tr><td>${formatarData(x.data)}</td><td><span class="tag">${entrada?'Receita':'Despesa'}</span><br><b>${esc(x.descricao)}</b><br><span class="muted">${esc(detalhe)}${esc(statusFiscal)}</span></td><td class="right">${entrada?moeda(valor):'—'}</td><td class="right">${entrada?'—':moeda(valor)}</td><td class="right"><b>${moeda(saldo)}</b></td><td class="right"><button class="small" onclick="editar('${x.id}')">Editar</button> <button class="small danger" onclick="excluir('${x.id}')">Excluir</button>${botaoAprovacao}${botaoRevogar}</td></tr>`;
+ }).join('');
+ $('tabelaLivro').innerHTML=`<div class="cards" style="margin-top:4px"><div class="metric in"><span>Entradas no período (líquidas)</span><strong>${moeda(entradas)}</strong></div><div class="metric out"><span>Saídas no período</span><strong>${moeda(saidas)}</strong></div><div class="metric"><span>Saldo final do período</span><strong>${moeda(saldo)}</strong></div></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Histórico / identificação</th><th class="right">Entrada</th><th class="right">Saída</th><th class="right">Saldo após movimento</th><th>Ações</th></tr></thead><tbody><tr><td colspan="4"><b>Saldo inicial</b></td><td class="right"><b>${moeda(saldoInicial)}</b></td><td></td></tr>${linhas||'<tr><td colspan="6" class="muted">Nenhum lançamento neste período.</td></tr>'}</tbody></table></div>
+ <p class="muted">O saldo do extrato utiliza o valor líquido efetivamente recebido nas receitas e o valor pago nas despesas. Não é saldo bancário conciliado. Ao filtrar apenas receitas ou despesas, o saldo continua considerando todas as movimentações do período.</p>`;
+}
+function editar(id){
+ const x=lancamentos.find(v=>v.id===id);if(!x)return;
+ editandoId=id;
+ if(x.tipo==='receita'){
+  $('rData').value=x.data||'';$('rOrigem').value=x.origem||'Paciente particular';$('rNome').value=x.nome||'';$('rDoc').value=x.documento||'';$('rDescricao').value=x.descricao||'';$('rForma').value=x.forma||'PIX';$('rBruto').value=x.bruto??'';$('rRetencoes').value=x.retencoes??0;$('rRecibo').value=x.recibo||'';$('rObs').value=x.obs||'';calcLiquido();
+  $('btnSalvarReceita').textContent='Salvar alterações';$('cancelarEdicaoReceita').classList.remove('hidden');alternar('receita');
+ }else{
+  $('dData').value=x.data||'';$('dCategoria').value=x.categoria||'Outras despesas';$('dDescricao').value=x.descricao||'';$('dFornecedor').value=x.fornecedor||'';$('dValor').value=x.valor??'';$('dForma').value=x.forma||'PIX';$('dDedutivel').value=x.classificacao||'A verificar';$('dDocumento').value=x.documento||'';$('dObs').value=x.obs||'';
+  $('btnSalvarDespesa').textContent='Salvar alterações';$('cancelarEdicaoDespesa').classList.remove('hidden');alternar('despesa');
+ }
+}
+function cancelarEdicao(tipo){
+ editandoId=null;
+ if(tipo==='receita'){$('formReceita').reset();$('rData').value=isoHoje;$('rRetencoes').value='0';$('rLiquido').value='';$('btnSalvarReceita').textContent='Salvar receita';$('cancelarEdicaoReceita').classList.add('hidden');}
+ else{$('formDespesa').reset();$('dData').value=isoHoje;$('btnSalvarDespesa').textContent='Salvar despesa';$('cancelarEdicaoDespesa').classList.add('hidden');}
+ alternar('livro');
+}
+$('cancelarEdicaoReceita').addEventListener('click',()=>cancelarEdicao('receita'));
+$('cancelarEdicaoDespesa').addEventListener('click',()=>cancelarEdicao('despesa'));
+$('saldoInicial').addEventListener('change',()=>{const mes=$('filtroMes').value||mesHoje;const v=Number($('saldoInicial').value||0);if(v<0){alert('O saldo inicial não pode ser negativo.');$('saldoInicial').value=0;return;}saldosIniciais[mes]=v;localStorage.setItem(KEY_SALDOS,JSON.stringify(saldosIniciais));renderLivro();});
+function aprovarDeducao(id){
+ const x=lancamentos.find(v=>v.id===id);
+ if(!x||x.tipo!=='despesa')return;
+ if(x.classificacao!=='Potencialmente dedutível'){alert('Para solicitar aprovação, classifique primeiro como Potencialmente dedutível.');return;}
+ if(!String(x.documento||'').trim()){alert('Informe a nota fiscal, recibo ou referência do documento comprobatório antes de aprovar.');return;}
+ const ok=confirm('Confirma que conferiu o documento, o pagamento e o vínculo desta despesa com a atividade profissional, e que ela não foi utilizada em outra dedução?');
+ if(!ok)return;
+ x.aprovacaoFiscal='Aprovada';
+ salvar();
+}
+function revogarDeducao(id){
+ const x=lancamentos.find(v=>v.id===id);
+ if(!x)return;
+ if(!confirm('Revogar a aprovação fiscal desta despesa? O valor deixará de compor a simulação.'))return;
+ x.aprovacaoFiscal='Pendente';
+ salvar();
+}
+function excluir(id){if(!confirm('Deseja realmente excluir este lançamento?'))return;lancamentos=lancamentos.filter(x=>x.id!==id);salvar();}
+function formatarData(d){if(!d)return '';return d.split('-').reverse().join('/');}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('exportarBackup').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({aplicativo:'Livro Caixa Odontológico',versao:'2.0',exportadoEm:new Date().toISOString(),lancamentos,saldosIniciais,fechamentos},null,2)],{type:'application/json'});baixar(blob,'backup_livro_caixa_'+isoHoje+'.json');$('backupStatus').textContent='Backup gerado em '+new Date().toLocaleString('pt-BR');});
+let backupInicioRealGerado=false;
+$('backupInicioReal').addEventListener('click',()=>{
+ const pacote={aplicativo:'Livro Caixa Odontológico',versao:'2.0',finalidade:'Backup dos dados anteriores ao início da operação real',exportadoEm:new Date().toISOString(),lancamentos,saldosIniciais,fechamentos};
+ const blob=new Blob([JSON.stringify(pacote,null,2)],{type:'application/json'});
+ baixar(blob,'backup_pre_inicio_real_livro_caixa_'+isoHoje+'.json');
+ backupInicioRealGerado=true;
+ $('limparBaseReal').disabled=false;
+ $('inicioRealStatus').textContent='Backup solicitado. Confirme na pasta Downloads se o arquivo JSON foi efetivamente salvo antes de limpar a base.';
+});
+$('limparBaseReal').addEventListener('click',()=>{
+ if(!backupInicioRealGerado){alert('Gere o backup nesta sessão antes de continuar.');return;}
+ if(!confirm('ATENÇÃO: esta ação apagará do navegador TODOS os lançamentos, saldos iniciais e fechamentos atuais. Só prossiga se confirmou que o backup JSON está salvo na pasta Downloads. Deseja continuar?'))return;
+ if(!confirm('Confirma definitivamente o início de uma base limpa para uso real? Os dados anteriores só poderão ser recuperados pelo backup JSON.'))return;
+ lancamentos=[];saldosIniciais={};fechamentos={};
+ localStorage.setItem(KEY,JSON.stringify(lancamentos));
+ localStorage.setItem(KEY_SALDOS,JSON.stringify(saldosIniciais));
+ localStorage.setItem(KEY_FECHAMENTOS,JSON.stringify(fechamentos));
+ atualizar();
+ $('backupStatus').textContent='Base limpa para início da operação real em '+new Date().toLocaleString('pt-BR');
+ $('inicioRealStatus').textContent='Base limpa. A partir de agora, registre somente movimentações reais. Guarde o backup dos dados de teste.';
+ $('limparBaseReal').disabled=true;
+ alert('Base limpa com sucesso. O aplicativo está pronto para receber os lançamentos reais.');
+});
+$('importarArquivo').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const obj=JSON.parse(await f.text());
+  if(!Array.isArray(obj.lancamentos))throw new Error('Arquivo não reconhecido.');
+  if(!confirm('A restauração substituirá integralmente os lançamentos, saldos iniciais e fechamentos deste aparelho. Deseja continuar?'))return;
+  const backupAtual={aplicativo:'Livro Caixa Odontológico',versao:'2.0',finalidade:'Cópia automática antes da restauração',exportadoEm:new Date().toISOString(),lancamentos,saldosIniciais,fechamentos};
+  baixar(new Blob([JSON.stringify(backupAtual,null,2)],{type:'application/json'}),'backup_antes_restauracao_'+isoHoje+'.json');
+  if(!confirm('Foi solicitado o download do backup dos dados atuais. Confira se o arquivo foi salvo. Somente depois disso confirme a substituição dos dados.'))return;
+  lancamentos=obj.lancamentos;saldosIniciais=obj.saldosIniciais||{};fechamentos=obj.fechamentos||{};salvar();
+  $('backupStatus').textContent='Backup restaurado com sucesso. Dados anteriores foram exportados antes da substituição.';
+  alert('Backup restaurado com sucesso.');
+ }catch(err){alert('Não foi possível restaurar: '+err.message);}
+ e.target.value='';
+});
+$('csvBtn').addEventListener('click',()=>{let l=doMes($('filtroMes').value||mesHoje).sort((a,b)=>a.data.localeCompare(b.data));const linhas=[['Data','Tipo','Origem/Categoria','Nome/Fornecedor','Descrição','Forma','Valor bruto/pago','Retenções','Valor líquido','Classificação fiscal','Documento']];l.forEach(x=>linhas.push([x.data,x.tipo,x.origem||x.categoria,x.nome||x.fornecedor,x.descricao,x.forma,x.bruto??x.valor,x.retencoes??'',x.liquido??x.valor,x.classificacao||'',x.recibo||x.documento||'']));const csv='\ufeff'+linhas.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');baixar(new Blob([csv],{type:'text/csv;charset=utf-8'}),'livro_caixa_'+($('filtroMes').value||mesHoje)+'.csv');});
+
+function gerarRelatorioAnual(){
+ const ano=String(Math.floor(Number($('anoRelatorio').value)));
+ if(!/^\d{4}$/.test(ano)||Number(ano)<2000||Number(ano)>2100){alert('Informe um ano válido.');return;}
+ const lista=lancamentos.filter(x=>String(x.data||'').slice(0,4)===ano);
+ const receitas=lista.filter(x=>x.tipo==='receita');
+ const despesas=lista.filter(x=>x.tipo==='despesa');
+ const soma=(arr,fn)=>arr.reduce((s,x)=>s+Number(fn(x)||0),0);
+ const pf=soma(receitas.filter(x=>x.origem==='Paciente particular'),x=>x.bruto);
+ const pj=soma(receitas.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.bruto);
+ const outras=soma(receitas.filter(x=>x.origem==='Outra receita'),x=>x.bruto);
+ const ret=soma(receitas.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.retencoes);
+ const liquido=soma(receitas,x=>x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0)));
+ const totalDesp=soma(despesas,x=>x.valor);
+ const aprovadas=soma(despesas.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal==='Aprovada'),x=>x.valor);
+ const pendentes=soma(despesas.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal!=='Aprovada'),x=>x.valor);
+ const naoDed=soma(despesas.filter(x=>x.classificacao==='Não dedutível'),x=>x.valor);
+ const verificar=soma(despesas.filter(x=>x.classificacao==='A verificar'),x=>x.valor);
+ const linhas=[];
+ for(let mes=1;mes<=12;mes++){
+  const chave=ano+'-'+String(mes).padStart(2,'0');
+  const l=lista.filter(x=>String(x.data||'').slice(0,7)===chave);
+  const r=l.filter(x=>x.tipo==='receita'),d=l.filter(x=>x.tipo==='despesa');
+  const rpf=soma(r.filter(x=>x.origem==='Paciente particular'),x=>x.bruto);
+  const rpj=soma(r.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.bruto);
+  const rret=soma(r.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.retencoes);
+  const ent=soma(r,x=>x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0)));
+  const sd=soma(d,x=>x.valor);
+  const da=soma(d.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal==='Aprovada'),x=>x.valor);
+  linhas.push(`<tr><td>${String(mes).padStart(2,'0')}/${ano}</td><td class="right">${moeda(rpf)}</td><td class="right">${moeda(rpj)}</td><td class="right">${moeda(rret)}</td><td class="right">${moeda(ent)}</td><td class="right">${moeda(sd)}</td><td class="right">${moeda(da)}</td><td class="right">${moeda(ent-sd)}</td></tr>`);
+ }
+ const cats={};despesas.forEach(x=>cats[x.categoria]=(cats[x.categoria]||0)+Number(x.valor||0));
+ const catsHtml=Object.keys(cats).length?Object.entries(cats).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="right">${moeda(v)}</td></tr>`).join(''):'<tr><td colspan="2">Nenhuma despesa registrada.</td></tr>';
+ $('relatorioAnual').innerHTML=`
+ <h2>Relatório anual — ${ano}</h2>
+ <div class="cards">
+ <div class="metric in"><span>Receita bruta PF — pacientes</span><strong>${moeda(pf)}</strong></div>
+ <div class="metric"><span>Receita bruta PJ — clínicas</span><strong>${moeda(pj)}</strong></div>
+ <div class="metric"><span>Outras receitas</span><strong>${moeda(outras)}</strong></div>
+ <div class="metric"><span>Retenções registradas nas receitas PJ</span><strong>${moeda(ret)}</strong></div>
+ <div class="metric in"><span>Entradas líquidas registradas</span><strong>${moeda(liquido)}</strong></div>
+ <div class="metric out"><span>Despesas pagas</span><strong>${moeda(totalDesp)}</strong></div>
+ <div class="metric"><span>Resultado financeiro de caixa</span><strong>${moeda(liquido-totalDesp)}</strong></div>
+ <div class="metric"><span>Despesas aprovadas para simulação</span><strong>${moeda(aprovadas)}</strong></div>
+ </div>
+ <h3>Consolidação mensal</h3>
+ <div style="overflow-x:auto"><table><thead><tr><th>Mês</th><th class="right">Receita PF</th><th class="right">Receita PJ</th><th class="right">Retenções PJ</th><th class="right">Entradas líquidas</th><th class="right">Despesas</th><th class="right">Aprovadas*</th><th class="right">Resultado caixa</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>
+ <h3 style="margin-top:20px">Despesas por categoria</h3>
+ <table><thead><tr><th>Categoria</th><th class="right">Total pago</th></tr></thead><tbody>${catsHtml}</tbody></table>
+ <h3 style="margin-top:20px">Situação da conferência fiscal interna</h3>
+ <table><tbody>
+ <tr><td>Despesas aprovadas para simulação</td><td class="right">${moeda(aprovadas)}</td></tr>
+ <tr><td>Potencialmente dedutíveis ainda pendentes</td><td class="right">${moeda(pendentes)}</td></tr>
+ <tr><td>Não dedutíveis (classificadas)</td><td class="right">${moeda(naoDed)}</td></tr>
+ <tr><td>A verificar</td><td class="right">${moeda(verificar)}</td></tr>
+ </tbody></table>
+ <p class="muted">* Aprovadas significa apenas que houve conferência interna no aplicativo; não representa reconhecimento definitivo da dedutibilidade pela Receita Federal. Os valores anuais somam os lançamentos por data de recebimento/pagamento, sem recalcular limites fiscais, compensações ou transporte de excedentes.</p>
+ <p class="muted">Relatório gerado em ${new Date().toLocaleString('pt-BR')}.</p>`;
+}
+
+// Gera um arquivo XLSX localmente, sem bibliotecas externas ou conexão com a internet.
+function crc32(bytes){
+ let c=0xffffffff;
+ for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}
+ return (c^0xffffffff)>>>0;
+}
+function zipXlsx(files){
+ const enc=new TextEncoder(), local=[], central=[];let offset=0;
+ const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+ for(const f of files){
+  const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+  const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);
+  local.push(lh,data);
+  const ch=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);
+  central.push(ch);offset+=lh.length+data.length;
+ }
+ const centralSize=central.reduce((s,x)=>s+x.length,0);
+ const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
+ return new Blob([...local,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function xmlEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
+function colName(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
+function sheetXml(rows){
+ const body=rows.map((row,ri)=>'<row r="'+(ri+1)+'">'+row.map((v,ci)=>{
+  const ref=colName(ci+1)+(ri+1);
+  if(typeof v==='number'&&Number.isFinite(v))return `<c r="${ref}"><v>${v}</v></c>`;
+  return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+ }).join('')+'</row>').join('');
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+}
+function exportarExcelAnual(){
+ const ano=String(Math.floor(Number($('anoRelatorio').value)));
+ if(!/^\d{4}$/.test(ano)||Number(ano)<2000||Number(ano)>2100){alert('Informe um ano válido.');return;}
+ const lista=lancamentos.filter(x=>String(x.data||'').slice(0,4)===ano);
+ const rec=lista.filter(x=>x.tipo==='receita'),des=lista.filter(x=>x.tipo==='despesa');
+ const sum=(a,f)=>a.reduce((s,x)=>s+Number(f(x)||0),0);
+ const pf=sum(rec.filter(x=>x.origem==='Paciente particular'),x=>x.bruto);
+ const pj=sum(rec.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.bruto);
+ const outras=sum(rec.filter(x=>x.origem==='Outra receita'),x=>x.bruto);
+ const ret=sum(rec.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.retencoes);
+ const entradas=sum(rec,x=>x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0)));
+ const despesas=sum(des,x=>x.valor);
+ const aprov=sum(des.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal==='Aprovada'),x=>x.valor);
+ const pend=sum(des.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal!=='Aprovada'),x=>x.valor);
+ const nao=sum(des.filter(x=>x.classificacao==='Não dedutível'),x=>x.valor);
+ const verificar=sum(des.filter(x=>x.classificacao==='A verificar'),x=>x.valor);
+ const resumo=[
+ ['RELATÓRIO ANUAL — LIVRO CAIXA ODONTOLÓGICO',Number(ano)],
+ ['Indicador','Valor (R$)'],
+ ['Receita bruta PF — pacientes',pf],['Receita bruta PJ — clínicas',pj],['Outras receitas',outras],
+ ['Retenções registradas nas receitas PJ',ret],['Entradas líquidas registradas',entradas],
+ ['Despesas pagas',despesas],['Resultado financeiro de caixa',entradas-despesas],
+ ['Despesas aprovadas para simulação',aprov],['Potencialmente dedutíveis pendentes',pend],
+ ['Não dedutíveis (classificadas)',nao],['A verificar',verificar],[],
+ ['Observação','Relatório auxiliar. Aprovação interna não garante dedutibilidade fiscal. Conferir documentos e regras da Receita Federal.']
+ ];
+ const mensal=[['Mês','Receita PF','Receita PJ','Retenções PJ','Entradas líquidas','Despesas pagas','Aprovadas*','Resultado de caixa']];
+ for(let m=1;m<=12;m++){
+  const chave=ano+'-'+String(m).padStart(2,'0'),l=lista.filter(x=>String(x.data||'').slice(0,7)===chave),r=l.filter(x=>x.tipo==='receita'),d=l.filter(x=>x.tipo==='despesa');
+  const rpf=sum(r.filter(x=>x.origem==='Paciente particular'),x=>x.bruto);
+  const rpj=sum(r.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.bruto);
+  const rr=sum(r.filter(x=>x.origem==='Clínica (Pessoa Jurídica)'),x=>x.retencoes);
+  const ent=sum(r,x=>x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0)));
+  const sd=sum(d,x=>x.valor),da=sum(d.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal==='Aprovada'),x=>x.valor);
+  mensal.push([String(m).padStart(2,'0')+'/'+ano,rpf,rpj,rr,ent,sd,da,ent-sd]);
+ }
+ const catMap={};des.forEach(x=>{const k=x.categoria||'Sem categoria';catMap[k]=(catMap[k]||0)+Number(x.valor||0);});
+ const categorias=[['Categoria','Total pago (R$)'],...Object.keys(catMap).sort((a,b)=>a.localeCompare(b)).map(k=>[k,catMap[k]])];
+ if(categorias.length===1)categorias.push(['Nenhuma despesa registrada',0]);
+ const detalhes=[['Data','Tipo','Descrição / histórico','Origem da receita / categoria da despesa','Paciente / clínica / fornecedor','Forma de recebimento / pagamento','Documento / recibo','Valor bruto / pago (R$)','Retenções (R$)','Valor líquido (R$)','Classificação fiscal','Conferência interna']];
+ lista.sort((a,b)=>String(a.data).localeCompare(String(b.data))).forEach(x=>{
+  const identificacao=x.tipo==='receita'?(x.nome||''):(x.fornecedor||'');
+  const origemCategoria=x.tipo==='receita'?(x.origem||''):(x.categoria||'');
+  detalhes.push([x.data||'',x.tipo==='receita'?'Receita':'Despesa',x.descricao||x.historico||'',origemCategoria,identificacao,x.forma||'',x.documento||x.recibo||'',Number(x.bruto??x.valor??0),Number(x.retencoes||0),Number(x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0))),x.classificacao||'',x.aprovacaoFiscal||'']);
+ });
+ const files=[
+  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${[1,2,3,4].map(i=>`<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+  {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+  {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Resumo anual" sheetId="1" r:id="rId1"/><sheet name="Consolidacao mensal" sheetId="2" r:id="rId2"/><sheet name="Despesas por categoria" sheetId="3" r:id="rId3"/><sheet name="Lancamentos" sheetId="4" r:id="rId4"/></sheets></workbook>`},
+  {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${[1,2,3,4].map(i=>`<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`).join('')}</Relationships>`},
+  {name:'xl/worksheets/sheet1.xml',data:sheetXml(resumo)},
+  {name:'xl/worksheets/sheet2.xml',data:sheetXml(mensal)},
+  {name:'xl/worksheets/sheet3.xml',data:sheetXml(categorias)},
+  {name:'xl/worksheets/sheet4.xml',data:sheetXml(detalhes)}
+ ];
+ const blob=zipXlsx(files),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=`Livro_Caixa_Odontologico_${ano}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('exportarExcelAnual').addEventListener('click',exportarExcelAnual);
+
+$('gerarRelatorioAnual').addEventListener('click',gerarRelatorioAnual);
+$('imprimirRelatorioAnual').addEventListener('click',()=>{gerarRelatorioAnual();window.print();});
+
+function baixar(blob,nome){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=nome;a.click();URL.revokeObjectURL(u);}
+
+function valorCampo(id){
+ const raw=String($(id).value??'').trim();
+ if(!raw)return 0;
+ let n;
+ if(raw.includes(',')&&raw.includes('.')) n=Number(raw.replace(/\./g,'').replace(',','.'));
+ else n=Number(raw.replace(',','.'));
+ return Number.isFinite(n)?Math.max(0,n):0;
+}
+function salvarCamposFechamento(){
+ const m=$('fechamentoMes').value||mesHoje;
+ fechamentos[m]={dependentes:Math.floor(valorCampo('fechamentoDependentes')),inss:valorCampo('fechamentoINSS'),pensao:valorCampo('fechamentoPensao'),observacao:$('fechamentoObservacao').value||''};
+ localStorage.setItem(KEY_FECHAMENTOS,JSON.stringify(fechamentos));
+}
+function carregarCamposFechamento(){
+ const m=$('fechamentoMes').value||mesHoje, f=fechamentos[m]||{};
+ $('fechamentoDependentes').value=f.dependentes??0;
+ $('fechamentoINSS').value=f.inss??0;
+ $('fechamentoPensao').value=f.pensao??0;
+ $('fechamentoLivroCaixa').value='Calculado automaticamente';
+ $('fechamentoObservacao').value=f.observacao??'';
+}
+function tabelaIR2026(base){
+ if(base<=2428.80)return 0;
+ if(base<=2826.65)return base*0.075-182.16;
+ if(base<=3751.05)return base*0.15-394.16;
+ if(base<=4664.68)return base*0.225-675.49;
+ return base*0.275-908.73;
+}
+function calcularReducao2026(rendimentoTributavel,imposto){
+ if(rendimentoTributavel<=5000)return Math.min(imposto,312.89);
+ if(rendimentoTributavel<=7350)return Math.min(imposto,Math.max(0,978.62-(0.133145*rendimentoTributavel)));
+ return 0;
+}
+function atualizarFechamento(){
+ const m=$('fechamentoMes').value||mesHoje;
+ salvarCamposFechamento();
+ const lista=doMes(m);
+ const recPF=lista.filter(x=>x.tipo==='receita'&&x.origem==='Paciente particular').reduce((s,x)=>s+Number(x.bruto||0),0);
+ const recPJ=lista.filter(x=>x.tipo==='receita'&&x.origem==='Clínica (Pessoa Jurídica)').reduce((s,x)=>s+Number(x.bruto||0),0);
+ const recOutras=lista.filter(x=>x.tipo==='receita'&&x.origem==='Outra receita').reduce((s,x)=>s+Number(x.bruto||0),0);
+ const retencoesPJ=lista.filter(x=>x.tipo==='receita'&&x.origem==='Clínica (Pessoa Jurídica)').reduce((s,x)=>s+Number(x.retencoes||0),0);
+ const liquido=lista.filter(x=>x.tipo==='receita').reduce((s,x)=>s+Number(x.liquido??(Number(x.bruto||0)-Number(x.retencoes||0))),0);
+ const despesas=lista.filter(x=>x.tipo==='despesa');
+ const totalDespesas=despesas.reduce((s,x)=>s+Number(x.valor||0),0);
+ const potencial=despesas.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal!=='Aprovada').reduce((s,x)=>s+Number(x.valor||0),0);
+ const deducoesAprovadas=despesas.filter(x=>x.classificacao==='Potencialmente dedutível'&&x.aprovacaoFiscal==='Aprovada').reduce((s,x)=>s+Number(x.valor||0),0);
+ const naoDedutivel=despesas.filter(x=>x.classificacao==='Não dedutível').reduce((s,x)=>s+Number(x.valor||0),0);
+ const verificar=despesas.filter(x=>x.classificacao==='A verificar').reduce((s,x)=>s+Number(x.valor||0),0);
+ const porCategoria={};despesas.forEach(x=>porCategoria[x.categoria]=(porCategoria[x.categoria]||0)+Number(x.valor||0));
+ const f=fechamentos[m]||{};
+ const dependentes=Math.floor(Number(f.dependentes||0));
+ const inss=Number(f.inss||0),pensao=Number(f.pensao||0);
+ const receitaAutonomoTotal=recPF+recPJ+recOutras;
+ const livroCaixaLimite=Math.min(deducoesAprovadas,recPF);
+ $('fechamentoLivroCaixa').value=moeda(deducoesAprovadas);
+ const baseAntes=Math.max(0,recPF-livroCaixaLimite-inss-(dependentes*189.59)-pensao);
+ const impostoTabela=tabelaIR2026(baseAntes);
+ const reducao=calcularReducao2026(baseAntes,impostoTabela);
+ const impostoEstimado=Math.max(0,impostoTabela-reducao);
+ const despesasHtml=Object.keys(porCategoria).length?Object.entries(porCategoria).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="right">${moeda(v)}</td></tr>`).join(''):'<tr><td colspan="2">Nenhuma despesa lançada.</td></tr>';
+ const dataTitulo=m.split('-').reverse().join('/');
+ $('relatorioFechamento').innerHTML=`
+ <h2>Demonstrativo de fechamento — ${esc(dataTitulo)}</h2>
+ <h3>Receitas por origem</h3>
+ <table><tbody>
+ <tr><td>Pacientes particulares (pessoa física)</td><td class="right">${moeda(recPF)}</td></tr>
+ <tr><td>Clínica (pessoa jurídica)</td><td class="right">${moeda(recPJ)}</td></tr>
+ <tr><td>Outras receitas</td><td class="right">${moeda(recOutras)}</td></tr>
+ <tr><td><b>Total de receitas brutas</b></td><td class="right"><b>${moeda(recPF+recPJ+recOutras)}</b></td></tr>
+ <tr><td>Retenções registradas nas receitas da clínica</td><td class="right">${moeda(retencoesPJ)}</td></tr>
+ <tr><td><b>Entradas líquidas registradas</b></td><td class="right"><b>${moeda(liquido)}</b></td></tr>
+ </tbody></table>
+ <h3 style="margin-top:20px">Despesas do período</h3>
+ <table><tbody>${despesasHtml}
+ <tr><td><b>Total de despesas pagas</b></td><td class="right"><b>${moeda(totalDespesas)}</b></td></tr>
+ </tbody></table>
+ <div class="grid" style="margin-top:12px">
+ <div class="metric"><span>Potencialmente dedutíveis (a conferir)</span><strong>${moeda(potencial)}</strong></div>
+ <div class="metric"><span>Não dedutíveis (classificadas)</span><strong>${moeda(naoDedutivel)}</strong></div>
+ <div class="metric"><span>A verificar</span><strong>${moeda(verificar)}</strong></div>
+ <div class="metric"><span>Despesas aprovadas para simulação</span><strong>${moeda(deducoesAprovadas)}</strong></div>
+ <div class="metric"><span>Resultado financeiro de caixa</span><strong>${moeda(liquido-totalDespesas)}</strong></div>
+ </div>
+ <h3 style="margin-top:20px">Simulação preliminar do Carnê-Leão — somente rendimentos de pessoa física</h3>
+ <div class="destaque-calculo"><table><tbody>
+ <tr><td>Rendimentos brutos de pacientes particulares</td><td class="right">${moeda(recPF)}</td></tr>
+ <tr><td>Despesas individualmente aprovadas para simulação</td><td class="right">${moeda(deducoesAprovadas)}</td></tr>
+ <tr><td>Parcela alocada aos rendimentos PF (limitada à receita PF)</td><td class="right">${moeda(livroCaixaLimite)}</td></tr>
+ <tr><td>Previdência oficial informada</td><td class="right">${moeda(inss)}</td></tr>
+ <tr><td>Dependentes (${dependentes} × R$ 189,59)</td><td class="right">${moeda(dependentes*189.59)}</td></tr>
+ <tr><td>Pensão alimentícia judicial informada</td><td class="right">${moeda(pensao)}</td></tr>
+ <tr><td><b>Base estimada para simulação</b></td><td class="right"><b>${moeda(baseAntes)}</b></td></tr>
+ <tr><td>Imposto pela tabela mensal de 2026</td><td class="right">${moeda(impostoTabela)}</td></tr>
+ <tr><td>Redução mensal de 2026 aplicada</td><td class="right">− ${moeda(reducao)}</td></tr>
+ <tr><td><b>Imposto estimado do Carnê-Leão</b></td><td class="right"><b>${moeda(impostoEstimado)}</b></td></tr>
+ </tbody></table></div>
+ <p class="muted">IRRF retido pela clínica: ${moeda(retencoesPJ)}. Este valor fica destacado para conferência e não foi abatido do Carnê-Leão estimado nesta tela.</p>
+ <p class="muted">Despesas de Livro Caixa consideradas na simulação são aquelas aprovadas individualmente após conferência, e limitadas ao rendimento de pessoa física deste demonstrativo; a classificação “potencialmente dedutível” não as torna automaticamente dedutíveis. A Receita Federal exige vínculo com a atividade, documentação idônea e observância do limite mensal e das regras de transporte do excedente até dezembro.</p>
+ ${f.observacao?`<p><b>Observações:</b> ${esc(f.observacao)}</p>`:''}
+ <p class="muted">Tabela mensal IRPF 2026. A simulação não inclui outros rendimentos tributáveis, imposto retido em outras fontes, pagamentos/compensações anteriores, ou situações especiais. Conferir no Carnê-Leão Web antes de recolher.</p>`;
+}
+function executarAtualizacaoFechamento(mostrarResultado=false){
+ try{
+  atualizarFechamento();
+  const st=$('statusFechamento');
+  const rel=$('relatorioFechamento');
+  if(st){
+   st.className='status-fechamento';
+   st.textContent='✓ Cálculo atualizado com sucesso! Última atualização: '+new Date().toLocaleTimeString('pt-BR')+'.';
+  }
+  if(rel){
+   rel.classList.remove('resultado-atualizado');
+   void rel.offsetWidth;
+   rel.classList.add('resultado-atualizado');
+   if(mostrarResultado){
+    rel.scrollIntoView({behavior:'smooth',block:'start'});
+   }
+  }
+ }catch(err){
+  const st=$('statusFechamento');
+  if(st){st.className='status-fechamento erro';st.textContent='Não foi possível atualizar o demonstrativo: '+err.message;}
+  console.error(err);
+  alert('Erro ao atualizar o demonstrativo: '+err.message);
+ }
+}
+$('calcularFechamento').addEventListener('click',function(ev){ev.preventDefault();executarAtualizacaoFechamento(true);});
+$('fechamentoMes').addEventListener('change',()=>{carregarCamposFechamento();executarAtualizacaoFechamento();});
+['fechamentoDependentes','fechamentoINSS','fechamentoPensao','fechamentoObservacao'].forEach(id=>{
+ $(id).addEventListener('input',()=>{salvarCamposFechamento();executarAtualizacaoFechamento();});
+ $(id).addEventListener('change',()=>{salvarCamposFechamento();executarAtualizacaoFechamento();});
+});
+$('imprimirFechamento').addEventListener('click',()=>{executarAtualizacaoFechamento();window.print();});
+document.querySelectorAll('.tab[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='fechamento'){carregarCamposFechamento();executarAtualizacaoFechamento();}}));
+
+ler();atualizar();
+// Registro do modo offline (PWA). Requer publicação em HTTPS para instalação nos celulares.
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Não foi possível ativar o modo offline:',err)));
+}
+</script>
+</body></html>

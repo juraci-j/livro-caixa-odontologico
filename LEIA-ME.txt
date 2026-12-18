@@ -1,0 +1,14 @@
+LIVRO CAIXA ODONTOLÓGICO — V2.0
+
+Conteúdo do pacote PWA:
+- index.html: aplicativo
+- manifest.webmanifest: identificação e instalação
+- sw.js: cache para funcionamento offline
+- icon.svg / icon-192.png / icon-512.png: ícones
+
+IMPORTANTE:
+1. Para instalar como aplicativo em Android/iPhone, publique estes arquivos em um endereço HTTPS. Hospedagem estática gratuita (por exemplo, GitHub Pages) é suficiente; não exige servidor contratado nem banco de dados online.
+2. Abra o endereço uma primeira vez com internet e aguarde o carregamento. Depois, use a opção de instalar/adicionar à tela inicial.
+3. Os dados são armazenados localmente em cada aparelho. Não há sincronização automática. Use Backup JSON para transferir dados entre aparelhos.
+4. Antes de restaurar, o aplicativo solicita a exportação de um backup dos dados atuais e pede confirmação adicional.
+5. Preserve sempre os arquivos deste pacote juntos, na mesma pasta/raiz publicada.
